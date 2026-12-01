@@ -168,6 +168,40 @@ public class BlinkyTest {
     }
 
     /**
+     * Asserts that Blinky correctly act while being blocked
+     */
+    @Test
+    void testBlinkyBlocked() {
+        //arrange
+        List<String> map = new ArrayList<>();
+        map.add("##############");
+        map.add("#            #");
+        map.add("# P          #");
+        map.add("#            #");
+        map.add("###          #");
+        map.add("#S#          #");
+        map.add("###          #");
+        map.add("##############");
+
+        PacManSprites pacManSprites = new PacManSprites();
+        GhostFactory ghostFactory = new GhostFactory(pacManSprites);
+        LevelFactory levelFactory = new LevelFactory(pacManSprites, ghostFactory);
+        BoardFactory boardFactory = new BoardFactory(pacManSprites);
+        GhostMapParser ghostMapParser = new GhostMapParser(levelFactory, boardFactory, ghostFactory);
+        Player player = new PlayerFactory(pacManSprites).createPacMan();
+        Level currentLevel = ghostMapParser.parseMap(map);
+        currentLevel.registerPlayer(player);
+        Blinky Blinky = Navigation.findUnitInBoard(Blinky.class, currentLevel.getBoard());
+
+        //act
+        Optional<Direction> aiDirection = Blinky.nextAiMove();
+
+        //assert
+        assertThat(aiDirection).isEqualTo(Optional.empty());
+    }
+
+
+    /**
      * Asserts that Blinky correctly avoid an obstacle while going on Pac-Man
      */
     @Test
@@ -199,5 +233,75 @@ public class BlinkyTest {
         //assert
         assertThat(aiDirection.get()).isNotIn(Direction.NORTH,Direction.WEST);
     }
+
+
+    /**
+     * -----------------------------------
+     *  NEW FEATURE TEST
+     * -----------------------------------
+     */
+
+    /**
+     * Asserts that Blinky correctly cycle from the chase mode from patrol mode
+     */
+    @Test
+    void testBlinkyCycle() {
+        //arrange
+        List<String> map = new ArrayList<>();
+        map.add("########");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#   S  #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#      #");
+        map.add("#   P  #");
+        map.add("#      #");
+        map.add("########");
+
+        PacManSprites pacManSprites = new PacManSprites();
+        GhostFactory ghostFactory = new GhostFactory(pacManSprites);
+        LevelFactory levelFactory = new LevelFactory(pacManSprites, ghostFactory);
+        BoardFactory boardFactory = new BoardFactory(pacManSprites);
+        GhostMapParser ghostMapParser = new GhostMapParser(levelFactory, boardFactory, ghostFactory);
+        Player player = new PlayerFactory(pacManSprites).createPacMan();
+        Level currentLevel = ghostMapParser.parseMap(map);
+        currentLevel.registerPlayer(player);
+        Blinky Blinky = Navigation.findUnitInBoard(Blinky.class, currentLevel.getBoard());
+
+
+        //act and assert
+        for (int i = 0; i < 2; i++) { // test 2 cycles to ensures the loop actually reset
+
+            for (int j = 0; j < 8; j++) { //chase mode
+                Optional<Direction> aiDirection = Blinky.nextAiMove();
+                assertThat(aiDirection.get()).isEqualTo(Direction.SOUTH); //assert Blinky chase for the 8 first moves
+            }
+
+            for (int k = 0; k < 4; k++) { // patrol mode
+                Optional<Direction> aiDirection = Blinky.nextAiMove();
+                assertThat(aiDirection.get()).isIn(Direction.NORTH, Direction.EAST); //assert Blinky patrol (go back to the up right point) for the 4 next moves
+            }
+        }
+    }
+
+    // regarder que quand on stop ça casse pas tout -> level.stop()
+
+
+
 
 }
